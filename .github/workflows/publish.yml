@@ -40,11 +40,11 @@ jobs:
         id: version
         run: >-
           $vers =(Get-Item './bannerlord/Modules/Bannerlord.Harmony/bin/Win64_Shipping_Client/Bannerlord.Harmony.dll').VersionInfo.ProductVersion.Split("+")[0];
-          echo "::set-output name=mod_version::$vers"
+          "mod_version=$vers" >> $env:GITHUB_OUTPUT
         shell: pwsh
 
       - name: Upload Bannerlord folder
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bannerlord
           path: ./bannerlord/
