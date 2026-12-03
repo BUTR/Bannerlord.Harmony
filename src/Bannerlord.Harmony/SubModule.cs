@@ -1,4 +1,5 @@
-﻿using Bannerlord.BUTR.Shared.Helpers;
+using Bannerlord.BUTR.Shared.Helpers;
+using Bannerlord.Harmony.V3Compat;
 
 using HarmonyLib;
 using HarmonyLib.BUTR.Extensions;
@@ -35,12 +36,27 @@ public class SubModule : MBSubModuleBase
 
     private const string SWarningExpectIssues = "{=xTeLdSrXk4}{NL}This is not recommended. Expect issues!{NL}If your game crashes and you had this warning, please, mention it in the bug report!";
 
+    private const string SWarningV3CompatWillFail = "{=Vk3qH9mT2c}Bannerlord.Harmony: Harmony is updating to v3 soon, and at least {COUNT} of your mod(s) won't work with it. Please let their authors know so they can update them. Press Ctrl+Alt+H for details.";
+
     private const string SWarningMinVersion = "{=jhD6BVx78D}The current game version {GAME_VERSION} is not supported! Please upgrade your game to {MIN_GAME_VERSION} or higher!{EXPECT_ISSUES_WARNING}";
 
     private static readonly HarmonyRef Harmony = new("Bannerlord.Harmony.GauntletUISubModule");
     private static readonly HarmonyRef Harmony2 = new("Bannerlord.Harmony.UnpatchAll");
 
-    private readonly DebugUI _debugUI = new();
+    private readonly V3CompatScanner _v3CompatScanner;
+    private readonly DebugUI _debugUI;
+    // Set once the main menu is up: modules are loaded, so findings can be attributed and reported
+    private bool _v3CompatReady;
+    private bool _v3CompatAssembliesScanned;
+    private int _v3CompatAnnouncedModules;
+    // Set when the main menu is entered; the warning is only ever shown there, never during gameplay
+    private bool _v3CompatAnnounceAtMainMenu;
+
+    public SubModule()
+    {
+        _v3CompatScanner = new V3CompatScanner();
+        _debugUI = new DebugUI(_v3CompatScanner);
+    }
 
     private static TextObject? GetExpectIssuesWarning() => new TextObject(SWarningExpectIssues).SetTextVariable("NL", Environment.NewLine);
 
@@ -53,6 +69,16 @@ public class SubModule : MBSubModuleBase
         Harmony2.Patch(
             SymbolExtensions2.GetMethodInfo((HarmonyLib.Harmony x) => x.UnpatchAll(null)),
             prefix: new HarmonyMethod(typeof(SubModule), nameof(UnpatchAllPrefix)));
+
+        // We are first in the load order, so this hooks Harmony before any other mod patches
+        try
+        {
+            _v3CompatScanner.Install();
+        }
+        catch (Exception e)
+        {
+            TaleWorlds.Library.Debug.Print($"[Bannerlord.Harmony] Could not start the Harmony 3 compatibility check: {e}");
+        }
     }
 
     protected override void OnBeforeInitialModuleScreenSetAsRoot()
@@ -64,6 +90,18 @@ public class SubModule : MBSubModuleBase
             postfix: new HarmonyMethod(typeof(SubModule), nameof(OnBeforeInitialModuleScreenSetAsRootPostfix)));
 
         ValidateGameVersion();
+
+        // Every module's OnBeforeInitialModuleScreenSetAsRoot runs in the same loop, so from the next tick all of them are loaded
+        _v3CompatReady = true;
+    }
+
+    public override void OnInitialState()
+    {
+        base.OnInitialState();
+
+        // Called each time the main menu is entered, at startup and when returning from a game.
+        // We are first in the load order, so wait for the next tick: by then every module's OnInitialState has run.
+        _v3CompatAnnounceAtMainMenu = true;
     }
 
     protected override void OnApplicationTick(float dt)
@@ -78,6 +116,54 @@ public class SubModule : MBSubModuleBase
         }
 
         _debugUI.Update(dt);
+
+        ReportV3Compatibility();
+    }
+
+    private void ReportV3Compatibility()
+    {
+        if (!_v3CompatReady) return;
+        try
+        {
+            if (!_v3CompatAssembliesScanned)
+            {
+                _v3CompatAssembliesScanned = true;
+                _v3CompatScanner.ScanAssemblies();
+                if (!_v3CompatScanner.IsHooked)
+                    _v3CompatScanner.Sweep();
+            }
+
+            // The hook queues issues as mods patch, including later on, e.g. when a campaign starts.
+            // Flushed every tick so the debug UI stays current; the report file is only written on request, from the debug UI.
+            if (_v3CompatScanner.HasPending)
+                _v3CompatScanner.Flush();
+
+            if (_v3CompatAnnounceAtMainMenu)
+            {
+                _v3CompatAnnounceAtMainMenu = false;
+                AnnounceV3Compatibility();
+            }
+        }
+        catch (Exception e)
+        {
+            TaleWorlds.Library.Debug.Print($"[Bannerlord.Harmony] Harmony 3 compatibility scan failed: {e}");
+        }
+    }
+
+    /// <summary>
+    /// Players can't fix these, so this must not be annoying: one chat line, only at the main menu, never during gameplay,
+    /// only for mods that will fail, and only when that count grew since the last time it was shown.
+    /// So it shows once at startup, and again on returning to the main menu only if a game found more such mods.
+    /// Behavior changes are aimed at mod authors and appear only in the debug UI and the report.
+    /// </summary>
+    private void AnnounceV3Compatibility()
+    {
+        var modules = _v3CompatScanner.Findings.Where(x => x.Severity == CompatSeverity.WillFail).Select(x => x.ModuleId).Distinct().Count();
+        if (modules <= _v3CompatAnnouncedModules) return;
+        _v3CompatAnnouncedModules = modules;
+
+        var text = new TextObject(SWarningV3CompatWillFail).SetTextVariable("COUNT", modules);
+        InformationManager.DisplayMessage(new InformationMessage(text.ToString(), Color.FromUint(COLOR_ORANGE)));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

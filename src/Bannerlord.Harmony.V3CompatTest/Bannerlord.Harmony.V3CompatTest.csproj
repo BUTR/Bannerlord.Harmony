@@ -1,0 +1,44 @@
+<!--EXTERNAL_PROPERTIES: GameVersion;HarmonyVersion;BuildResourcesVersion-->
+<!--
+  Test module for the Harmony 3 compatibility check in Bannerlord.Harmony.
+  It applies deliberately wrong patches that Harmony 2 accepts and Harmony 3 refuses. Never shipped:
+  CI only builds src/Bannerlord.Harmony/Bannerlord.Harmony.csproj.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net472;net6</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Platforms>x64</Platforms>
+    <BuildForWindows>false</BuildForWindows>
+    <BuildForWindowsStore>false</BuildForWindowsStore>
+    <Configurations>Stable_Debug;Stable_Release;Beta_Debug;Beta_Release</Configurations>
+    <Version>1.0.0</Version>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(TargetFramework) == 'net472'">
+    <BuildForWindows>true</BuildForWindows>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(TargetFramework) == 'net6'">
+    <BuildForWindowsStore>true</BuildForWindowsStore>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!--Module Creation-->
+  <PropertyGroup>
+    <ModuleId>Bannerlord.Harmony.V3CompatTest</ModuleId>
+    <ModuleName>Harmony 3 Compatibility Test</ModuleName>
+  </PropertyGroup>
+  <!--Module Creation-->
+
+  <ItemGroup>
+    <!-- Compile against Harmony only: at runtime 0Harmony.dll comes from the Bannerlord.Harmony module -->
+    <PackageReference Include="Lib.Harmony.Thin" Version="$(HarmonyVersion)" PrivateAssets="all" IncludeAssets="compile" />
+
+    <PackageReference Include="Bannerlord.BuildResources" Version="$(BuildResourcesVersion)" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="$(GameVersion).*" PrivateAssets="All" />
+  </ItemGroup>
+
+</Project>

@@ -64,6 +64,9 @@ You do need to add this to your ``SubModule.xml``
 </DependedModules>
 ```
 This way the game will ensure that the Harmony library is loaded before your mod.  
+
+### Getting ready for Harmony 3
+Bannerlord.Harmony is upgrading to Harmony 3. Existing mods can keep targeting Harmony 2 (`Lib.Harmony` 2.x), as the API is unchanged, though Harmony 3 checks patch parameter types more strictly and will reject invalid patches. Bannerlord.Harmony already scans loaded patches against the Harmony 3 rules: open the Debug UI (**Ctrl+Alt+H**) and set *Display Mode* to **Harmony 3 Compatibility**, or see [Preparing your mod for Harmony 3](docs/harmony-3-compatibility.md) for what each finding means and how to fix it.  
   
 ## Versioning  
 The Module combines the Harmony version used and the Build Id that published the Module. The Build Id is simply added to the end.  
