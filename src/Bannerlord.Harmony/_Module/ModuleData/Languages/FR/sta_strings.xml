@@ -4,5 +4,13 @@
   <tags>
     <tag language="Français"/>
   </tags>
-  <strings/>
+  <strings>
+    <string id="qZXqV8GzUH" text="Avertissement de Bannerlord.Harmony !"/>
+    <string id="EEVJa5azpB" text="Le module Bannerlord.Harmony est introuvable !"/>
+    <string id="NxkNTUUV32" text="Bannerlord.Harmony doit être placé tout en haut de l'ordre de chargement !{EXPECT_ISSUES_WARNING}"/>
+    <string id="Z4d2nSD38a" text="La version chargée de 0Harmony.dll est incorrecte !{NL}Attendue : {P_VERSION}, détectée : {E_VERSION} !{EXPECT_ISSUES_WARNING}"/>
+    <string id="ASjx7sqkJs" text="0Harmony.dll a été chargé depuis un autre emplacement : {LOCATION} !{NL}Cela peut être dû à un lanceur personnalisé ou à un autre mod !{EXPECT_ISSUES_WARNING}"/>
+    <string id="xTeLdSrXk4" text="{NL}Ce n'est pas recommandé. Attendez-vous à rencontrer des problèmes !{NL}Si votre jeu plante et que cet avertissement s'est affiché, merci de le mentionner dans votre signalement de bug !"/>
+    <string id="jhD6BVx78D" text="La version actuelle du jeu {GAME_VERSION} n'est pas prise en charge ! Veuillez mettre à jour votre jeu vers {MIN_GAME_VERSION} ou supérieur !{EXPECT_ISSUES_WARNING}"/>
+  </strings>
 </base>
